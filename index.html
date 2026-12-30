@@ -1553,7 +1553,7 @@ B.round++;B.shield=B.sdir=B.heals=0;B.bullets=[];B.heart.x=320;B.heart.y=246;B.b
 
  function burst(x,y,c,n){for(let i=0;i<n&&B.parts.length<90;i++){const a=Math.random()*T,v=30+Math.random()*130;B.parts.push({x,y,vx:Math.cos(a)*v,vy:Math.sin(a)*v,l:.4+Math.random()*.5,c})}}
  function shatter(x0,y0){if(window.SFX)SFX.crash();for(let i=0;i<18&&B.parts.length<150;i++){const a=-Math.PI/2+(Math.random()-.5)*2.6,v=50+Math.random()*150;B.parts.push({x:x0+Math.random()*130-65,y:y0+Math.random()*22-11,vx:Math.cos(a)*v*.55,vy:Math.sin(a)*v,l:1+Math.random()*.9,c:Math.random()<.5?'#39ff14':'#c8ffd8',w:2+Math.random()*3,g:210})}}
- function damage(n){if(B.inv>0)return;if(B.final)n=Math.min(n,3);if(window.SFX)SFX.hit();B.hp=Math.max(0,B.hp-n);B.inv=1;B.shake=.25;B.hurt=.3;burst(B.heart.x,B.heart.y,'#ff4d6d',12);if(!B.hp){if(window.SFX){SFX.set('off');SFX.die()}B.state='dead';B.bullets.length=0;B.t=0}}
+ function damage(n){if(B.inv>0)return;n=Math.max(1,Math.round(n*.6));if(B.final)n=Math.min(n,2);if(window.SFX)SFX.hit();B.hp=Math.max(0,B.hp-n);B.inv=1.4;B.shake=.25;B.hurt=.3;burst(B.heart.x,B.heart.y,'#ff4d6d',12);if(!B.hp){if(window.SFX){SFX.set('off');SFX.die()}B.state='dead';B.bullets.length=0;B.t=0}}
  function win(spared){B.state='won';B.t=0;B.spared=spared;B.bullets.length=0;if(!spared)B.boss=0;burst(320,108,'#eaffea',80)}
 const MENU=['ИСКРА','ПУЛЬС','ЭХО'],tones=['#59ffc0','#c4ff70','#68deff'];
 function choose(i){
@@ -1635,8 +1635,8 @@ if(B.state==='lostLink'&&B.t>2.35){
   B.still=Math.hypot(h.x-B.px,h.y-B.py)>.15?0:(B.still||0)+dt;B.moving=B.still<.09;B.px=h.x;B.py=h.y;
   if(B.heals<2&&B.t>2+B.heals*4){B.heals++;B.bullets.push({x:x.x+16+Math.random()*(x.w-32),y:x.y-10,vy:58,r:8,s:'heal',age:0})}
  if(B.t>.45)spawn(dt);
-  Pulse33.tick(B,dt,damage);if(B.state!=='dodge')return;
-  const bdt=dt*.86;
+  Pulse33.tick(B,dt*.8,damage);if(B.state!=='dodge')return;
+  const bdt=dt*.7;
   for(let i=B.bullets.length;i--;){let o=B.bullets[i];o.age+=bdt;
     if(o.s==='heal'){o.y+=o.vy*bdt;if(Math.hypot(o.x-h.x,o.y-h.y)<o.r+6){B.hp=Math.min(B.max,B.hp+6);if(window.SFX)SFX.heal();burst(o.x,o.y,'#7dffa0',18);B.bullets.splice(i,1);continue}if(o.y>x.y+x.h+18){B.bullets.splice(i,1);continue}continue}
 
@@ -4920,7 +4920,7 @@ let d=document.createElement('details');d.style.cssText='color:#ffd96b;font:14px
 
  // ---------- архив ----------
  let tab='story';
- const BASE=[['01','DIGITAL ENIGMA','enigma'],['02','DECRYPTION MAZE','maze'],['03','ДЕТИ СЕТИ','entity'],['03+','NULL ASCENSION','ascension'],['04','THE ABSOLUTE ZERO','zero'],['05','THE ABSOLUTE','absolute']];
+ const BASE=[['01','DIGITAL ENIGMA','enigma'],['02','DECRYPTION MAZE','maze'],['03','ДЕТИ СЕТИ','entity'],['03+','NULL ASCENSION','ascension']];
  function hub(t){
   if(typeof t==='string')tab=t;backfill();check();document.getElementById('hub3301')?.remove();
   const d=P.data,m=document.createElement('div');m.id='hub3301';m.setAttribute('role','dialog');
@@ -4928,10 +4928,11 @@ let d=document.createElement('details');d.style.cssText='color:#ffd96b;font:14px
  rows.splice(4,0,{n:'A',name:'БЕЗГЛАСНЫЙ · 3303',open:P.cryReady(),done:won,go:P.cry},
  {n:'B',name:'ШВЕЦ ТИШИНЫ',open:P.hushReady(),done:sewn,go:P.hush},
  {n:'C',name:'ОТЕЦ · ROOT',open:sewn||ready&&!!d.secrets.father,done:ready&&!!d.secrets.father,go:P.father});
-  CH.forEach((c,i)=>rows.push({n:['I','II','III','IV','V'][i],name:c[2],done:!!d.ch[c[0]],open:unlocked(c[0]),go:()=>P.chapter[c[0]]()}));
+  rows.push({n:'TV',name:'ЭФИР · КАНАЛ 0',open:ready&&!!d.secrets.father,done:!!d.secrets.tv,go:()=>P.tv()});
+  P.progress=[rows.filter(r=>r.done).length,rows.length];
   const count=rows.filter(r=>r.done).length;
   let inner='';
-  if(tab==='story')inner='<p>Пройдено '+count+' из '+rows.length+(d.ng?' · NEW GAME+ '+d.ng:'')+'</p><div class="zbar"><i style="width:'+count/rows.length*100+'%"></i></div>'+rows.map((r,i)=>(i===8?'<p class="hsep">— ОТДЕЛЬНАЯ ВЕТКА —</p>':i===10?'<p class="hsep">— ПОСЛЕ КОНСТАНТЫ —</p>':'')+`<button type="button" class="ch ${r.done?'done':r.open?'now':''}" data-i="${i}" ${r.open||r.done?'':'disabled'}><b>${r.n}</b><span>${r.open||r.done?r.name:i===3?'NULL · после Детей':i===4?'Безгласный · после NULL':i===5?'Швец · после Безгласного':i===6?'Отец · после Швеца':i===7?'Зев · после ROOT':'???'}</span><em>${r.done?'✓':r.open?'▶':'🔒'}</em></button>`).join('')+(Object.keys(d.endings).length?'<button type="button" class="ch now ngp"><b>↻</b><span>NEW GAME+</span><em>▶</em></button>':'')+'<button type="button" class="reset">СБРОСИТЬ АРХИВ</button>';
+  if(tab==='story')inner='<p>Пройдено '+count+' из '+rows.length+(d.ng?' · NEW GAME+ '+d.ng:'')+'</p><div class="zbar"><i style="width:'+count/rows.length*100+'%"></i></div>'+rows.map((r,i)=>`<button type="button" class="ch ${r.done?'done':r.open?'now':''}" data-i="${i}" ${r.open||r.done?'':'disabled'}><b>${r.n}</b><span>${r.open||r.done?r.name:i===3?'NULL · после Детей':i===4?'Безгласный · после NULL':i===5?'Швец · после Безгласного':i===6?'Отец · после Швеца':i===7?'Эфир · после ROOT':'???'}</span><em>${r.done?'✓':r.open?'▶':'🔒'}</em></button>`).join('')+(Object.keys(d.endings).length?'<button type="button" class="ch now ngp"><b>↻</b><span>NEW GAME+</span><em>▶</em></button>':'')+'<button type="button" class="reset">СБРОСИТЬ АРХИВ</button>';
   if(tab==='story'){
    const next=rows.findIndex((row,i)=>row.open&&!row.done);
    if(next===0&&d.quiz)rows[next].name='Вопрос '+(d.quiz.stage+1)+' из 10';
@@ -6825,10 +6826,59 @@ if(solo)open()
 (()=>{const a=document.getElementById('archiveBtn');if(!a)return;const d=document.createElement('div');d.id='menuPlus';
 d.innerHTML='<button type="button">▶ ИГРАТЬ</button><div class="bar"><i></i></div><small></small>';a.before(d);
 d.firstChild.onclick=()=>window.P33.hub();
-const upd=()=>{const m=(document.getElementById('entry33')?.textContent||'').match(/(\d+)\D+(\d+)/);if(!m)return;d.querySelector('i').style.width=(100*m[1]/m[2])+'%';d.querySelector('small').textContent='ПРОЙДЕНО '+(+m[1])+' ИЗ '+m[2];d.firstChild.textContent=+m[1]?'▶ ПРОДОЛЖИТЬ':'▶ ИГРАТЬ'};upd();setInterval(upd,1500)})();
+const upd=()=>{const P=window.P33;let n=0;try{n=[P.has('enigma'),P.has('maze'),P.has('entity'),P.has('ascension'),P.has('entity')&&P.wonCry(),!!P.data.secrets.hush,!!P.data.secrets.father,!!P.data.secrets.tv].filter(Boolean).length}catch(e){}const m=['',n,8];d.querySelector('i').style.width=(100*m[1]/m[2])+'%';d.querySelector('small').textContent='ПРОЙДЕНО '+(+m[1])+' ИЗ '+m[2];d.firstChild.textContent=+m[1]?'▶ ПРОДОЛЖИТЬ':'▶ ИГРАТЬ'};upd();setInterval(upd,1500)})();
 </script>
 <style>#guide{max-width:min(90vw,420px);border:1px solid #7dffa8;border-radius:16px;background:#04130c;color:#eafff2;font:14px/1.5 monospace;padding:18px}#guide::backdrop{background:#000c}#guide b{color:#ffe66b}#guide button,#guideBtn{width:100%;padding:12px;border-radius:12px;border:1px solid #2c6b47;background:#071c11;color:#baffd0;font:700 14px monospace}</style>
 <script>(()=>{const m=document.getElementById('menuPlus');if(!m)return;const d=document.createElement('dialog');d.id='guide';
 d.innerHTML='<h3>СПРАВОЧНИК БОЯ</h3><p><b>Зеркальная душа.</b> Появляется второе сердце, оно повторяет тебя наоборот. Урон получают оба.</p><p><b>Ворота.</b> Встань в проход: второе сердце окажется в соседнем.</p><p><b>Парные снаряды.</b> Летят с боков, уходи вверх или вниз.</p><p><b>Колонны.</b> Мигают перед ударом, отойди от обеих.</p><form method="dialog"><button>ПОНЯТНО</button></form>';document.body.append(d);
 const b=document.createElement('button');b.id='guideBtn';b.type='button';b.textContent='? СПРАВОЧНИК БОЯ';b.onclick=()=>d.showModal();m.append(b)})();</script>
+<script>
+// ===== ЭФИР · КАНАЛ 0 =====
+(()=>{const P=window.P33,T=Math.PI*2,R=Math.random,{sin,cos,abs,PI}=Math;
+P.zero&&(P.zero.open=()=>{});P.absolute=()=>{};if(P.chapter)for(const k in P.chapter)P.chapter[k]=()=>P.hub('story');
+let shell;
+function makeShell(){const c=document.createElement('canvas');c.width=640;c.height=360;const g=c.getContext('2d');g.scale(2,2);
+ const box=(x,y,w,h,r,fill,line)=>{g.beginPath();g.roundRect(x,y,w,h,r);g.fillStyle=fill;g.fill();if(line){g.strokeStyle=line;g.lineWidth=1.5;g.stroke()}};
+ const wood=g.createLinearGradient(75,0,245,0);['#1d0d06','#7a421f','#a8653a','#5c2f16','#170a04'].forEach((v,i)=>wood.addColorStop(i/4,v));
+ box(72,16,176,108,18,wood,'#d9a05c');g.save();g.clip();for(let i=0;i<70;i++){g.strokeStyle='rgba(30,10,0,.35)';g.lineWidth=.3+R();g.beginPath();const y=16+R()*108;g.moveTo(72,y);g.bezierCurveTo(120,y+R()*9-4,190,y-R()*9,248,y+R()*6-3);g.stroke()}g.restore();
+ box(82,23,126,94,14,'#1a1a1c','#8d8d95');box(88,29,114,82,22,'#020403');box(214,23,28,94,6,'#26170e','#8a6238');
+ for(const y of [37,57]){const q=g.createRadialGradient(225,y-3,1,228,y,9);q.addColorStop(0,'#fff');q.addColorStop(.4,'#a9a9b2');q.addColorStop(1,'#222');g.fillStyle=q;g.beginPath();g.arc(228,y,8,0,T);g.fill();g.strokeStyle='#000';g.beginPath();g.moveTo(228,y);g.lineTo(232,y-5);g.stroke()}
+ g.fillStyle='#000';for(let y=73;y<111;y+=4)g.fillRect(218,y,20,1.8);
+ for(const [x,y] of [[77,21],[243,21],[77,119],[243,119]]){g.fillStyle='#e8c27a';g.beginPath();g.arc(x,y,2,0,T);g.fill()}
+ box(95,124,22,9,3,'#150b05','#8a6238');box(203,124,22,9,3,'#150b05','#8a6238');return c}
+function face(g,t,mood,hx){g.save();g.beginPath();g.roundRect(176,58,228,164,44);g.clip();
+ const col={smile:'#6dff9a',angry:'#ff3b55',crazy:'#ffd84a',sad:'#5fd8ff'}[mood]||'#6dff9a';
+ const q=g.createRadialGradient(290,140,10,290,140,140);q.addColorStop(0,'#123322');q.addColorStop(1,'#010302');g.fillStyle=q;g.fillRect(176,58,228,164);
+ for(let i=0;i<260;i++){g.fillStyle='rgba(220,255,235,'+R()*.22+')';g.fillRect(176+R()*228,58+R()*164,2,1)}
+ const jit=R()<.04?(R()-.5)*16:0,lx=Math.max(-9,Math.min(9,(hx-320)/12));g.translate(290+jit,140);g.shadowColor=col;g.shadowBlur=16;g.fillStyle=g.strokeStyle=col;g.lineCap='round';
+ for(const k of [-1,1]){const blink=(t%4.3)<.14?.12:1,h=(mood==='crazy'&&k>0?36:25)*blink;g.save();g.translate(k*48,-25);g.rotate(mood==='angry'?-k*.38:mood==='sad'?k*.3:0);g.beginPath();g.ellipse(0,0,21,h,0,0,T);g.fill();g.shadowBlur=0;g.fillStyle='#000';g.beginPath();g.ellipse(lx,2,mood==='angry'?4:8,h*.55,0,0,T);g.fill();g.fillStyle='#fff';g.fillRect(lx-6,-h*.45,4,5*blink);if(mood==='angry'){g.lineWidth=8;g.strokeStyle='#000';g.beginPath();g.moveTo(-24,-h*.75);g.lineTo(24,-h*.75);g.stroke()}g.restore()}
+ const open=10+abs(sin(t*(mood==='crazy'?11:4)))*13,up=mood==='sad'?-1:1;g.beginPath();g.moveTo(-76,14);for(let i=0;i<=10;i++)g.lineTo(-76+i*15.2,14+up*sin(i/10*PI)*(16+open)+(i%2?-7:5));g.lineTo(76,14);for(let i=10;i>=0;i--)g.lineTo(-76+i*15.2,14+up*sin(i/10*PI)*12+(i%2?7:-3));g.closePath();g.fill();
+ g.restore();g.save();g.beginPath();g.roundRect(176,58,228,164,44);g.clip();g.fillStyle='rgba(0,0,0,.35)';for(let y=58;y<222;y+=4)g.fillRect(176,y,228,1.5);g.fillStyle='rgba(255,255,255,.07)';g.fillRect(176,58+(t*70)%180-16,228,16);
+ const gl=g.createLinearGradient(176,58,300,160);gl.addColorStop(0,'rgba(255,255,255,.2)');gl.addColorStop(.5,'rgba(255,255,255,0)');g.fillStyle=gl;g.fillRect(176,58,228,164);g.restore()}
+function back(g,S){const t=S.time,mood=S.tvMood||'smile';g.fillStyle='#05030a';g.fillRect(0,0,640,360);
+ for(let i=0;i<14;i++){const x=(i%7)*96+8,y=i<7?18:96;g.fillStyle='rgba(60,70,100,.25)';g.fillRect(x,y,64,46);g.fillStyle='rgba(150,200,255,'+(.04+.05*abs(sin(t*2+i*3)))+')';g.fillRect(x+5,y+5,46,36)}
+ const gl=g.createRadialGradient(320,90,30,320,90,330);gl.addColorStop(0,'rgba(90,255,160,.16)');gl.addColorStop(1,'rgba(0,0,0,0)');g.fillStyle=gl;g.fillRect(0,0,640,360);
+ for(let i=0;i<8;i++){const k=i<4?-1:1,j=i%4,ex=320+k*(175+j*42)+sin(t*1.3+i)*14,ey=55+j*66+cos(t+i)*10;for(const [w,c] of [[11-j,'#08080c'],[3,'#3c3c50']]){g.strokeStyle=c;g.lineWidth=w;g.beginPath();g.moveTo(320+k*120,150);g.bezierCurveTo(320+k*210,230+j*18,ex-k*20,ey+90,ex,ey);g.stroke()}g.save();g.translate(ex,ey);g.rotate(k*.5+sin(t*2+i)*.2);g.fillStyle='#b9b9c6';g.fillRect(-9,-8,18,14);g.fillStyle='#e8c27a';g.fillRect(-6,-18,3,10);g.fillRect(3,-18,3,10);g.restore()}
+ if(!shell)shell=makeShell();const bob=sin(t*1.6)*3;g.save();g.translate(0,bob-6);g.translate(320,110);g.scale(.78,.78);g.translate(-320,-140);
+ for(const k of [-1,1]){const x=320+k*(95+sin(t*2+k)*8),y=-12;g.strokeStyle='#cfd3dc';g.lineWidth=4;g.beginPath();g.moveTo(320+k*18,38);g.lineTo(x,y);g.stroke();g.fillStyle=R()<.3?'#fff':'#ff4d6d';g.beginPath();g.arc(x,y,6,0,T);g.fill();
+  if(R()<.12){g.strokeStyle='#9fe8ff';g.lineWidth=1.5;g.beginPath();g.moveTo(x,y);for(let i=1;i<6;i++)g.lineTo(x-k*i*36+(R()-.5)*18,y+(R()-.5)*26);g.stroke()}}
+ g.drawImage(shell,0,0,640,360,0,0,640,360);face(g,t,mood,S.heart.x);g.restore()}
+const PHASES=[
+ ['ПОМЕХИ','smile',11,.16,(s,i,b)=>{s.orb(b.x+R()*b.w,b.y-12,(R()-.5)*30,85+R()*45,{r:3});if(i%9===0)s.aimed(320,120,105,.3,3)}],
+ ['ПЕРЕКЛЮЧЕНИЕ КАНАЛА','crazy',12,1.15,(s,i,b)=>{const d=i%4,hor=d>1;s.wall(d,(hor?b.x:b.y)+(hor?b.w:b.h)*(.3+.4*R()),hor?70:52,115)}],
+ ['ГРОМКОСТЬ 100','angry',12,.95,(s,i,b)=>{s.ring(320,b.y-20,PI/2+(R()-.5)*1.1,105,{gw:.4});if(i%4===3)s.beam(true,s.heart.y,.9,16)}],
+ ['ПУЛЬТ','sad',12,1.25,(s,i,b)=>{const free=(R()*6)|0,w=b.w/3,h=b.h/2;for(let k=0;k<6;k++)if(k!==free&&(k+i)%2===0||k===(free+1)%6)s.zone(b.x+(k%3)*w+2,b.y+((k/3)|0)*h+2,w-4,h-4,1,.35)}],
+ ['АНТЕННЫ','angry',13,1.3,(s,i,b)=>{const k=i%2?1:-1;s.sweep(320+k*(b.w/2+12),b.y-8,PI/2+k*.95,-k*.55,1.5,.9);if(i%3===2)s.mine(s.heart.x,s.heart.y,30,1.1)}],
+ ['КОНЕЦ ЭФИРА','crazy',18,.8,(s,i,b)=>{const n=i%5;if(n===0)s.blaster(b.x-40,b.y+R()*b.h,1,.5,1);else if(n===1)s.beam(false,s.heart.x,1,18);else if(n===2)s.ring(320,b.y-20,PI/2+(R()-.5),115,{gw:.42});else if(n===3)s.aimed(320,110,120,.24,5);else s.mine(b.x+R()*b.w,b.y+R()*b.h,28,1)}]];
+const TALK=['Добрый вечер, зритель. Ты у меня в прямом эфире.','Скучно? Переключаем!','Сделаем ПОГРОМЧЕ.','Пульт теперь у меня.','Не трогай антенны!','Это последний выпуск. ТВОЙ.'];
+P.tv=()=>{if(!P.data.secrets.father)return;document.getElementById('hub3301')?.remove();
+ P.arena.start({name:'ЭФИР · КАНАЛ 0',hp:52,color:'#6dff9a',back,monitor:s=>'КАНАЛ '+((s.cp||0)+1)+' / '+PHASES.length,
+ *script(s){s.cp=s.cp||0;P.music('constant');s.cinema=true;s.tvMood='smile';s.say(s.cp?'Повтор передачи!':TALK[0],2.8);yield* s.sleep(2.9);s.cinema=false;
+  while(s.cp<PHASES.length){const [name,mood,dur,iv,fire]=PHASES[s.cp];s.tvMood=mood;s.phaseName=name;s.rank=s.cp+1;s.say(s.cp?TALK[s.cp]:name,2);yield* s.sleep(.8);
+   const go=s.every(iv);let i=0;yield* s.wave(dur,(dt,t)=>{s.bar=t/dur;if(t<dur-1.2&&go(dt))fire(s,i++,s.box)});yield* s.sleep(1.2);
+   s.tvMood='sad';while(!(yield* s.strike('УДАРЬ ПО ЭКРАНУ',1+s.cp*.12))){}
+   s.cp++;s.hp=Math.min(s.max,s.hp+14)}
+  s.cinema=true;s.tvMood='sad';s.say('Нет… не выключай… я же без зрителей никто…',4);yield* s.sleep(4.2);s.say('* щёлк *',1.6);yield* s.sleep(1.7)},
+ win:()=>{P.secret('tv');P.hub('story')}})}})();
+</script>
 </body></html>
